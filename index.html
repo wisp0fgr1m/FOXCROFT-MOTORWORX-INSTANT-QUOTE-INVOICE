@@ -1,0 +1,2772 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/>```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#136283" />
+  <title>FOXCROFT MOTORWORX -- Quote &amp; Invoice Generator</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & GLOBAL RESET
+       ========================================================================= */
+    :root {
+      --fw-teal: #136283;
+      --fw-teal-text: #136283;
+      --fw-teal-dark: #0E4B64;
+      --fw-teal-soft: #E6F1F6;
+      --fw-green: #378642;
+      --fw-ink: #1A1A1A;
+      --fw-muted: #5A6B73;
+      --fw-border: #999999;
+      --ui-bg: #EEF3F6;
+      --ui-card: #FFFFFF;
+      --ui-border: #D4DFE5;
+      --ui-danger: #C62828;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--ui-bg);
+      color: var(--fw-ink);
+    }
+
+    /* =========================================================================
+       2. APP TOP BAR & RESPONSIVE WORKSPACE SHELL
+       ========================================================================= */
+    .app-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: linear-gradient(135deg, var(--fw-teal-dark) 0%, var(--fw-teal) 100%);
+      color: #FFFFFF;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 3px 12px rgba(19, 98, 131, 0.24);
+    }
+
+    .topbar-brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-sub {
+      font-size: 11px;
+      opacity: 0.88;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-export-top {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: #FFFFFF;
+      color: var(--fw-teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .btn-export-top:active {
+      transform: scale(0.96);
+    }
+
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 920px) {
+      .workspace {
+        grid-template-columns: 410px 1fr;
+        align-items: start;
+        padding: 18px;
+        gap: 20px;
+      }
+    }
+
+    /* =========================================================================
+       3. EDITOR CONTROLS PANEL (MOBILE-FIRST)
+       ========================================================================= */
+    .editor-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-card {
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 4px 14px rgba(26, 42, 50, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-heading {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fw-teal-text);
+    }
+
+    .company-editor-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--ui-border);
+    }
+
+    /* Quote / Invoice Segmented Toggle */
+    .doc-type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--ui-bg);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--ui-border);
+    }
+
+    .doc-type-btn {
+      height: 38px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--fw-muted);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .doc-type-btn.active {
+      background: var(--fw-teal);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(19, 98, 131, 0.28);
+    }
+
+    /* Form Fields */
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--fw-muted);
+    }
+
+    .text-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border);
+      background: #F9FBFD;
+      color: var(--fw-ink);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--fw-teal);
+      background: #FFFFFF;
+    }
+
+    .uppercase-input {
+      text-transform: uppercase;
+    }
+
+    /* Date Box + Select Date Trigger + Current Date Button Below */
+    .date-box-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-display-box {
+      flex: 1;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border);
+      background: #F9FBFD;
+      color: var(--fw-ink);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .date-display-box:hover, .date-display-box:focus {
+      border-color: var(--fw-teal);
+      background: #FFFFFF;
+      outline: none;
+    }
+
+    .btn-select-date {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--fw-teal);
+      background: var(--fw-teal-soft);
+      color: var(--fw-teal-dark);
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-today-below {
+      width: 100%;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px dashed var(--fw-teal);
+      background: #F4F9FB;
+      color: var(--fw-teal-dark);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-today-below:active, .btn-select-date:active {
+      transform: scale(0.98);
+    }
+
+    /* Line Items Editor */
+    .items-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-editor-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      background: #F7FAFC;
+      border: 1px solid var(--ui-border);
+      border-radius: 11px;
+      padding: 7px;
+    }
+
+    .item-row-num {
+      width: 22px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--fw-muted);
+      flex-shrink: 0;
+    }
+
+    .item-inputs-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .item-desc-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: #FFFFFF;
+      color: var(--fw-ink);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      text-transform: uppercase;
+      resize: vertical;
+      outline: none;
+    }
+
+    .item-desc-input:focus {
+      border-color: var(--fw-teal);
+    }
+
+    .item-price-subrow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .item-price-input {
+      width: 135px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--ui-border);
+      background: #FFFFFF;
+      color: var(--fw-ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .item-bold-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--fw-teal-dark);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .btn-remove-row {
+      width: 30px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      background: #FDECEA;
+      color: var(--ui-danger);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-add-line {
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px dashed var(--fw-teal);
+      background: var(--fw-teal-soft);
+      color: var(--fw-teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-mini-ghost {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: #F7FAFC;
+      color: var(--fw-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-clear-all {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid #F5C6CB;
+      background: #FDECEA;
+      color: var(--ui-danger);
+      font-size: 11.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-clear-all:active {
+      transform: scale(0.97);
+    }
+
+    .preset-selector-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .select-input {
+      flex: 1;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--fw-teal);
+      background: #F4F9FB;
+      color: var(--fw-teal-dark);
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .preset-action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .textarea-address {
+      width: 100%;
+      min-height: 62px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border);
+      background: #F9FBFD;
+      color: var(--fw-ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      text-transform: uppercase;
+      line-height: 1.35;
+      resize: vertical;
+      outline: none;
+    }
+
+    .textarea-address:focus {
+      border-color: var(--fw-teal);
+      background: #FFFFFF;
+    }
+
+    /* Totals & Optional Deposit Controls */
+    .total-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .currency-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--fw-green);
+      pointer-events: none;
+    }
+
+    .total-rand-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px 0 28px;
+      border-radius: 10px;
+      border: 1.5px solid #A5D6A7;
+      background: #F4FBF4;
+      color: var(--fw-green);
+      font-size: 17px;
+      font-weight: 800;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .total-rand-input:focus {
+      border-color: var(--fw-green);
+      background: #FFFFFF;
+    }
+
+    .auto-sum-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--fw-muted);
+    }
+
+    /* Toggle Switch */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .toggle-label-main {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--fw-ink);
+    }
+
+    .switch-control {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch-control input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD6DC;
+      border-radius: 999px;
+      transition: background-color 0.2s ease;
+    }
+
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch-control input:checked + .switch-slider {
+      background-color: var(--fw-teal);
+    }
+
+    .switch-control input:checked + .switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    .deposit-config-box {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--ui-border);
+    }
+
+    .deposit-config-box.is-open {
+      display: flex;
+    }
+
+    .deposit-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--ui-bg);
+      padding: 3px;
+      border-radius: 9px;
+    }
+
+    .dep-mode-btn {
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--fw-muted);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .dep-mode-btn.active {
+      background: #FFFFFF;
+      color: var(--fw-teal-dark);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--ui-border);
+      background: #F7FAFC;
+      color: var(--fw-ink);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      background: var(--fw-teal);
+      border-color: var(--fw-teal);
+      color: #FFFFFF;
+    }
+
+    .btn-primary-export {
+      width: 100%;
+      height: 46px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, var(--fw-teal) 0%, var(--fw-teal-dark) 100%);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(19, 98, 131, 0.28);
+    }
+
+    .btn-primary-export:active {
+      transform: scale(0.98);
+    }
+
+    .export-btn-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .btn-secondary-print {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--fw-teal);
+      background: #FFFFFF;
+      color: var(--fw-teal-dark);
+      font-size: 13.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .btn-secondary-print:active {
+      transform: scale(0.98);
+    }
+
+    /* =========================================================================
+       4. LIVE PDF EXPORT PREVIEW (EXACT EXPORTED A4 DOCUMENT LAYOUT)
+       ========================================================================= */
+    .preview-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preview-caption-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--ui-border);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--fw-teal-dark);
+    }
+
+    .preview-badge {
+      background: var(--fw-teal-soft);
+      color: var(--fw-teal-dark);
+      border: 1px solid #BBD5E0;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .paper-scroll-frame {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .document-sheet {
+      width: 100%;
+      min-width: 340px;
+      max-width: 794px;
+      aspect-ratio: 210 / 297;
+      min-height: 480px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      color: #111111;
+      padding: clamp(22px, 5vw, 48px) clamp(20px, 5.2vw, 52px);
+      box-shadow: 0 12px 32px rgba(16, 36, 46, 0.14);
+      border: 1px solid #C8D6DD;
+      font-family: Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .doc-company-name {
+      font-size: clamp(18px, 3.2vw, 24px);
+      font-weight: 600;
+      color: var(--fw-teal-text);
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+      margin: 0 0 3px 0;
+      text-transform: uppercase;
+    }
+
+    .doc-company-meta {
+      font-size: clamp(10.5px, 1.9vw, 13px);
+      font-weight: 500;
+      color: #1A1A1A;
+      line-height: 1.32;
+      margin: 0 0 10px 0;
+      text-transform: uppercase;
+    }
+
+    .doc-type-banner {
+      width: 100%;
+      background-color: var(--fw-teal);
+      color: #FFFFFF;
+      font-size: clamp(13.5px, 2.5vw, 17.5px);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 4px 6px;
+      margin: 0 0 6px 0;
+      text-transform: uppercase;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .doc-vehicle-block {
+      font-size: clamp(10.5px, 1.95vw, 13px);
+      font-weight: 500;
+      color: #111111;
+      line-height: 1.34;
+      margin: 0 0 12px 0;
+      text-transform: uppercase;
+    }
+
+    .doc-vehicle-line {
+      min-height: 15px;
+      word-break: break-word;
+    }
+
+    .doc-grid-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1px solid #999999;
+    }
+
+    .doc-grid-table th {
+      background-color: var(--fw-teal);
+      color: #FFFFFF;
+      font-size: clamp(12.5px, 2.3vw, 16px);
+      font-weight: 600;
+      text-align: left;
+      padding: 4px 6px;
+      border: 1px solid var(--fw-teal);
+      text-transform: uppercase;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .doc-grid-table th.col-desc {
+      width: 68%;
+    }
+
+    .doc-grid-table th.col-price {
+      width: 32%;
+    }
+
+    .doc-grid-table td {
+      border: 1px solid #999999;
+      height: 22px;
+      padding: 3px 6px;
+      font-size: clamp(9.5px, 1.75vw, 11.5px);
+      font-weight: 500;
+      color: #141414;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .doc-grid-table td.cell-desc {
+      text-transform: uppercase;
+      line-height: 1.25;
+    }
+
+    .doc-grid-table td.cell-price {
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .doc-grid-table td.is-bold-cell {
+      font-weight: 800;
+      color: #000000;
+    }
+
+    .doc-grid-table tr.summary-row td {
+      height: 26px;
+      padding: 3px 6px;
+      font-size: clamp(13px, 2.4vw, 16.5px);
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .doc-grid-table tr.summary-row td.summary-label {
+      color: #000000;
+      text-transform: uppercase;
+    }
+
+    .doc-grid-table tr.summary-row td.summary-amount {
+      color: var(--fw-green);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .doc-thank-you {
+      margin-top: 12px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(13px, 2.4vw, 17.5px);
+      font-weight: 700;
+      color: var(--fw-teal-text);
+      letter-spacing: 0.01em;
+    }
+
+    /* =========================================================================
+       5. POPUP DATE PICKER MODAL (OPENS ONLY WHEN CLICKED)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(15, 34, 44, 0.55);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .date-modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: popIn 0.18s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--fw-teal-dark);
+    }
+
+    .modal-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ui-bg);
+      color: var(--fw-ink);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .native-date-picker {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--fw-teal);
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--fw-ink);
+      background: #F9FBFD;
+    }
+
+    .modal-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-modal-secondary {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--ui-border);
+      background: #F7FAFC;
+      color: var(--fw-ink);
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-modal-primary {
+      height: 40px;
+      border-radius: 10px;
+      border: none;
+      background: var(--fw-teal);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Toast Notification */
+    .toast-pill {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      z-index: 150;
+      background: #132933;
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================================
+       6. PRINT / PDF EXPORT STYLES (HIDES ALL APP UI, EXPORTS CLEAN SHEET ONLY)
+       ========================================================================= */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    @media print {
+      html, body {
+        background: #FFFFFF !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      .app-topbar,
+      .editor-panel,
+      .preview-caption-bar,
+      .modal-backdrop,
+      .toast-pill {
+        display: none !important;
+      }
+
+      .workspace {
+        display: block !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .paper-scroll-frame {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+
+      .document-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        min-height: auto !important;
+        padding: 4mm 6mm !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+
+      .doc-company-name {
+        font-size: 22pt !important;
+      }
+
+      .doc-company-meta {
+        font-size: 10.5pt !important;
+      }
+
+      .doc-type-banner {
+        font-size: 14.5pt !important;
+      }
+
+      .doc-vehicle-block {
+        font-size: 10.5pt !important;
+      }
+
+      .doc-grid-table th {
+        font-size: 13.5pt !important;
+      }
+
+      .doc-grid-table td {
+        font-size: 9.5pt !important;
+        height: 18pt !important;
+      }
+
+      .doc-grid-table tr.summary-row td {
+        font-size: 14pt !important;
+        height: 22pt !important;
+      }
+
+      .doc-thank-you {
+        font-size: 14.5pt !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP APP BAR (HIDDEN ON PRINT) -->
+  <header class="app-topbar">
+    <div class="topbar-brand">
+      <span class="topbar-title" id="topbarCompanyTitle">FOXCROFT MOTORWORX</span>
+      <span class="topbar-sub">Instant Quote &amp; Invoice Generator</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-export-top" id="topExportPdfBtn">
+        <span>&#128196; Export PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT / TOP EDITOR CONTROLS -->
+    <section class="editor-panel" aria-label="Document Editor Controls">
+
+      <!-- 1. DOCUMENT TYPE SWITCHER (QUOTE vs INVOICE) & CLEAR INFORMATION -->
+      <div class="control-card">
+        <div class="card-header-row">
+          <span class="card-heading">1. Document Type</span>
+          <button type="button" class="btn-clear-all" id="clearAllInfoBtn" title="Clear client, vehicle, work lines, total and deposit">
+            <span>&#10005; Clear Information</span>
+          </button>
+        </div>
+        <div class="doc-type-switch" role="tablist" aria-label="Choose Quote or Invoice">
+          <button type="button" class="doc-type-btn active" id="btnTypeQuote" data-doctype="QUOTE">QUOTE</button>
+          <button type="button" class="doc-type-btn" id="btnTypeInvoice" data-doctype="INVOICE">INVOICE</button>
+        </div>
+      </div>
+
+      <!-- 2. EDITABLE COMPANY DETAILS (ALWAYS EXPANDED & EDITABLE) -->
+      <div class="control-card">
+        <div class="card-header-row">
+          <span class="card-heading">2. Company Details</span>
+          <button type="button" class="btn-mini-ghost" id="resetCompanyDefaultBtn">Reset Default Company</button>
+        </div>
+        <div id="companySummaryText" style="font-size:12px; color:var(--fw-muted); font-weight:600; line-height:1.4;">
+          FOXCROFT MOTORWORX &bull; FOXCROFT AVE 39, AKASIA &bull; DAVID: 079 872 3028
+        </div>
+        <div class="company-editor-panel" id="companyEditFields" style="display:flex;">
+          <div class="field-group">
+            <label class="field-label" for="compNameInput">Company Name</label>
+            <input type="text" class="text-input uppercase-input" id="compNameInput" placeholder="FOXCROFT MOTORWORX" />
+          </div>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label class="field-label" for="compAddr1Input">Address Line 1</label>
+              <input type="text" class="text-input uppercase-input" id="compAddr1Input" placeholder="FOXCROFT AVE 39" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="compAddr2Input">Address Line 2 / Suburb</label>
+              <input type="text" class="text-input uppercase-input" id="compAddr2Input" placeholder="AKASIA" />
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="compContactInput">Contact Name &amp; Phone</label>
+            <input type="text" class="text-input uppercase-input" id="compContactInput" placeholder="DAVID: 079 872 3028" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CLIENT / COMPANY PRESET OR PRIVATE INDIVIDUAL -->
+      <div class="control-card">
+        <div class="card-header-row">
+          <span class="card-heading">3. Client / Company Preset</span>
+          <button type="button" class="btn-mini-ghost" id="clearClientBtn">Clear Client</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="clientPresetSelect">Select Saved Company or Private Individual</label>
+          <div class="preset-selector-row">
+            <select class="select-input" id="clientPresetSelect" aria-label="Select Company Preset or Private Individual"></select>
+          </div>
+        </div>
+
+        <div class="preset-action-bar">
+          <button type="button" class="btn-mini-ghost" id="saveCurrentAsPresetBtn">+ Save as Company Preset</button>
+          <button type="button" class="btn-mini-ghost" id="deletePresetBtn" style="display:none; color:var(--ui-danger); border-color:#F5C6CB;">Delete Preset</button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="clientNameInput">Client / Company / Individual Name (Optional)</label>
+          <input type="text" class="text-input uppercase-input" id="clientNameInput" placeholder="e.g. JOHN or FORMA AUTO SPARES" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="clientAddressLinesInput">Address &amp; Contact Lines (Optional, 1 line per row)</label>
+          <textarea class="textarea-address" id="clientAddressLinesInput" rows="3" placeholder="Leave blank for private jobs, or enter street, suburb, phone..."></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="headerLayoutSelect">Header Banner Format</label>
+          <select class="text-input" id="headerLayoutSelect" style="font-size:12.5px;">
+            <option value="standard">Standard Banner: INVOICE / QUOTE (Name Below)</option>
+            <option value="banner_with_client">Combined Banner: [INVOICE / QUOTE] TO [CLIENT NAME]</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 4. VEHICLE DETAILS & DATE PICKER -->
+      <div class="control-card">
+        <span class="card-heading">4. Vehicle &amp; Date Details</span>
+
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="vehMakeInput">Vehicle Make</label>
+            <input type="text" class="text-input uppercase-input" id="vehMakeInput" placeholder="e.g. NISSAN or TOYOTA HILUX" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="vehModelInput">Model / Variant</label>
+            <input type="text" class="text-input uppercase-input" id="vehModelInput" placeholder="e.g. NP 200 or 1800 S" />
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="vehColorInput">Vehicle Color</label>
+            <input type="text" class="text-input uppercase-input" id="vehColorInput" placeholder="e.g. WHITE or CREAM" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="vehRegInput">Registration (REG)</label>
+            <input type="text" class="text-input uppercase-input" id="vehRegInput" placeholder="e.g. LH 68 NB GP" />
+          </div>
+        </div>
+
+        <!-- DATE BOX (ONLY POPS UP WHEN CLICKED) + CURRENT DATE BUTTON BELOW -->
+        <div class="field-group">
+          <label class="field-label">Document Date (YYYY/MM/DD -- Updates Sheet, PDF &amp; Auto Filename)</label>
+          <div class="date-box-row">
+            <div class="date-display-box" id="dateBoxTrigger" role="button" tabindex="0" aria-label="Click to select date">
+              <span id="dateBoxValueText">2026/12/08</span>
+              <span aria-hidden="true">&#128197;</span>
+            </div>
+            <button type="button" class="btn-select-date" id="selectDateBtn">Select Date</button>
+          </div>
+          <button type="button" class="btn-today-below" id="useTodayDateBtn">
+            <span>&#9201; Use Current Date (<span id="todayPreviewSpan">2026/12/08</span>)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. WORK DONE / DESCRIPTION LINES -->
+      <div class="control-card">
+        <div class="card-header-row">
+          <span class="card-heading">5. Work Description Lines</span>
+          <button type="button" class="btn-mini-ghost" id="clearLinesBtn">Clear Lines</button>
+        </div>
+
+        <div class="items-editor-list" id="itemsEditorList"></div>
+
+        <button type="button" class="btn-add-line" id="addLineItemBtn">+ Add Description Line</button>
+      </div>
+
+      <!-- 6. TOTAL, OPTIONAL DEPOSIT & PDF EXPORT -->
+      <div class="control-card">
+        <span class="card-heading">6. Final Total, Deposit &amp; PDF Export</span>
+
+        <div class="field-group">
+          <label class="field-label" for="manualTotalInput">Final Total Amount (R)</label>
+          <div class="total-input-wrap">
+            <span class="currency-prefix">R</span>
+            <input type="number" class="total-rand-input" id="manualTotalInput" step="0.01" min="0" placeholder="0.00" />
+          </div>
+          <div class="auto-sum-bar" id="autoSumBar" style="display:none;">
+            <span>Sum of non-bold line prices: <strong id="lineSumText">R0.00</strong></span>
+            <button type="button" class="btn-mini-ghost" id="applyLineSumBtn">Use Line Sum</button>
+          </div>
+        </div>
+
+        <!-- Optional Deposit Toggle (OFF by default; no deposit row rendered unless ON) -->
+        <div class="toggle-row">
+          <span class="toggle-label-main">Include Deposit Row</span>
+          <label class="switch-control" aria-label="Toggle Deposit Row">
+            <input type="checkbox" id="depositEnabledToggle" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="deposit-config-box" id="depositConfigBox">
+          <div class="deposit-mode-tabs">
+            <button type="button" class="dep-mode-btn active" id="depModePercentBtn" data-depmode="percent">Percentage (%)</button>
+            <button type="button" class="dep-mode-btn" id="depModeFixedBtn" data-depmode="fixed">Custom Rand (R)</button>
+          </div>
+
+          <div id="depPercentControls" style="display:flex; flex-direction:column; gap:7px;">
+            <div class="preset-chips">
+              <button type="button" class="chip-btn active" data-pct="50">50%</button>
+              <button type="button" class="chip-btn" data-pct="40">40%</button>
+              <button type="button" class="chip-btn" data-pct="30">30%</button>
+              <button type="button" class="chip-btn" data-pct="25">25%</button>
+              <button type="button" class="chip-btn" data-pct="60">60%</button>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="depPercentInput">Deposit Percentage (%)</label>
+              <input type="number" class="text-input" id="depPercentInput" min="0" max="100" step="1" value="50" />
+            </div>
+          </div>
+
+          <div id="depFixedControls" style="display:none; flex-direction:column; gap:7px;">
+            <div class="field-group">
+              <label class="field-label" for="depFixedInput">Custom Deposit Amount (R)</label>
+              <input type="number" class="text-input" id="depFixedInput" min="0" step="0.01" placeholder="15000.00" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="depCustomLabelInput">Deposit Row Label</label>
+              <input type="text" class="text-input uppercase-input" id="depCustomLabelInput" value="(DEPOSIT)" placeholder="(DEPOSIT)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- PDF Filename Preview & Optional Override -->
+        <div class="field-group">
+          <div class="card-header-row">
+            <label class="field-label" for="customFilenameInput">PDF File Name (Auto-Updates with Date)</label>
+            <button type="button" class="btn-mini-ghost" id="resetFilenameBtn">Auto Name</button>
+          </div>
+          <input type="text" class="text-input" id="customFilenameInput" style="font-size:12px;" placeholder="Auto-generated PDF filename..." />
+        </div>
+
+        <div class="export-btn-row">
+          <button type="button" class="btn-primary-export" id="bottomExportPdfBtn">
+            <span>&#128196; Export <span id="exportBtnDocTypeLabel">QUOTE</span> PDF</span>
+          </button>
+          <button type="button" class="btn-secondary-print" id="printFallbackBtn" title="Open system print dialog">
+            <span>&#128424; Print</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT / BOTTOM LIVE PDF EXPORT PREVIEW (EXACT EXPORTED A4 SHEET) -->
+    <section class="preview-column" aria-label="PDF Export Preview">
+      <div class="preview-caption-bar">
+        <span class="preview-badge">PDF EXPORT PREVIEW (A4)</span>
+        <span id="previewFilenameHint" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">FOXCROFT MOTORWORX__ 2026-12-08.pdf</span>
+      </div>
+
+      <div class="paper-scroll-frame">
+        <article class="document-sheet" id="documentSheet">
+          <!-- EDITABLE COMPANY HEADER -->
+          <h1 class="doc-company-name" id="sheetCompanyName">FOXCROFT MOTORWORX</h1>
+          <div class="doc-company-meta">
+            <div id="sheetCompanyAddr1">FOXCROFT AVE 39</div>
+            <div id="sheetCompanyAddr2">AKASIA</div>
+            <div id="sheetCompanyContact">DAVID: 079 872 3028</div>
+          </div>
+
+          <!-- DYNAMIC QUOTE / INVOICE BANNER -->
+          <div class="doc-type-banner" id="sheetDocTypeBanner">QUOTE</div>
+
+          <!-- CLIENT, VEHICLE & DATE LINES BELOW BANNER -->
+          <div class="doc-vehicle-block">
+            <div class="doc-vehicle-line" id="sheetClientName" style="display:none;"></div>
+            <div id="sheetClientAddressLines"></div>
+            <div class="doc-vehicle-line" id="sheetVehMake" style="display:none;"></div>
+            <div class="doc-vehicle-line" id="sheetVehModel" style="display:none;"></div>
+            <div class="doc-vehicle-line" id="sheetVehColor" style="display:none;"></div>
+            <div class="doc-vehicle-line" id="sheetVehReg" style="display:none;"></div>
+            <div class="doc-vehicle-line" id="sheetDocDate">DATE: 2026/12/08</div>
+          </div>
+
+          <!-- SPREADSHEET TABLE (DESCRIPTION | UNIT PRICE) -->
+          <table class="doc-grid-table" aria-label="Quote or Invoice Line Items">
+            <thead>
+              <tr>
+                <th class="col-desc">DESCRIPTION</th>
+                <th class="col-price">UNIT PRICE</th>
+              </tr>
+            </thead>
+            <tbody id="sheetTableBody"></tbody>
+            <tfoot>
+              <tr class="summary-row">
+                <td class="summary-label">TOTAL:</td>
+                <td class="summary-amount" id="sheetTotalCell">R0.00</td>
+              </tr>
+              <tr class="summary-row" id="sheetDepositRow" style="display:none;">
+                <td class="summary-label" id="sheetDepositLabelCell"></td>
+                <td class="summary-amount" id="sheetDepositAmountCell"></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <!-- FIXED MONOSPACE FOOTER -->
+          <div class="doc-thank-you">Thank you for your business!</div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- POPUP DATE PICKER MODAL (HIDDEN UNTIL USER CLICKS DATE BOX OR SELECT DATE) -->
+  <div class="modal-backdrop" id="datePickerModal" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+    <div class="date-modal-card">
+      <div class="modal-head">
+        <span class="modal-title" id="dateModalTitle">Select Document Date</span>
+        <button type="button" class="modal-close-btn" id="closeDateModalBtn" aria-label="Close date picker">&times;</button>
+      </div>
+      <input type="date" class="native-date-picker" id="modalNativeDateInput" />
+      <div class="modal-actions-row">
+        <button type="button" class="btn-modal-secondary" id="modalTodayBtn">Current Date</button>
+        <button type="button" class="btn-modal-primary" id="modalApplyDateBtn">Apply Date</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK PILL -->
+  <div class="toast-pill" id="toastPill" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STORAGE KEYS, BUILT-IN COMPANY PRESETS & DATE / CURRENCY HELPERS
+      // =========================================================================
+      var STORAGE_KEY = 'foxcroft_motorworx_quote_invoice_v4';
+      var PRESETS_STORAGE_KEY = 'foxcroft_motorworx_company_presets_v1';
+      var memoryFallback = '';
+      var presetsMemoryFallback = '';
+
+      function getBuiltInCompanyPresets() {
+        return [
+          {
+            id: 'private',
+            name: 'Private / Custom Individual',
+            addressLines: '',
+            headerStyle: 'standard',
+            builtIn: true
+          },
+          {
+            id: 'forma_auto_spares',
+            name: 'FORMA AUTO SPARES',
+            addressLines: '252 VOM HAGEN STR\nPTA WEST 3275841',
+            headerStyle: 'standard',
+            builtIn: true
+          },
+          {
+            id: 'air_cycle_engineering',
+            name: 'AIR CYCLE ENGINEERING',
+            addressLines: '95 MOSAIC STREET\nSILVERTONDALE\n012 327 1414',
+            headerStyle: 'standard',
+            builtIn: true
+          },
+          {
+            id: 'oem_support_solutions',
+            name: 'OEM SUPPORT SOLUTIONS',
+            addressLines: 'UNIT 8\nCARNIVAL INDUSTRIAL PARK\n14 COERT STEYNBERG STREET\nVAN ECK PARK\nBRAKPAN 1541',
+            headerStyle: 'banner_with_client',
+            builtIn: true
+          }
+        ];
+      }
+
+      function loadCompanyPresets() {
+        var defaults = getBuiltInCompanyPresets();
+        try {
+          var raw = window.localStorage ? window.localStorage.getItem(PRESETS_STORAGE_KEY) : presetsMemoryFallback;
+          if (!raw) return defaults;
+          var parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || parsed.length === 0) return defaults;
+
+          var merged = defaults.map(function (def) {
+            var override = parsed.find(function (p) { return p && p.id === def.id; });
+            return override ? {
+              id: def.id,
+              name: override.name || def.name,
+              addressLines: typeof override.addressLines === 'string' ? override.addressLines : def.addressLines,
+              headerStyle: override.headerStyle === 'banner_with_client' ? 'banner_with_client' : def.headerStyle,
+              builtIn: true
+            } : def;
+          });
+
+          parsed.forEach(function (item) {
+            if (item && item.id && !merged.some(function (m) { return m.id === item.id; })) {
+              merged.push({
+                id: String(item.id),
+                name: String(item.name || '').toUpperCase(),
+                addressLines: String(item.addressLines || '').toUpperCase(),
+                headerStyle: item.headerStyle === 'banner_with_client' ? 'banner_with_client' : 'standard',
+                builtIn: false
+              });
+            }
+          });
+          return merged;
+        } catch (err) {
+          return defaults;
+        }
+      }
+
+      function getTodaySlashDate() {
+        var now = new Date();
+        var yyyy = now.getFullYear();
+        var mm = String(now.getMonth() + 1).padStart(2, '0');
+        var dd = String(now.getDate()).padStart(2, '0');
+        return yyyy + '/' + mm + '/' + dd;
+      }
+
+      function slashToIsoDate(slashStr) {
+        var parts = String(slashStr || '').split('/');
+        if (parts.length === 3 && parts[0].length === 4) {
+          return parts[0] + '-' + String(parts[1]).padStart(2, '0') + '-' + String(parts[2]).padStart(2, '0');
+        }
+        return getTodaySlashDate().replace(/\//g, '-');
+      }
+
+      function isoToSlashDate(isoStr) {
+        var parts = String(isoStr || '').split('-');
+        if (parts.length === 3 && parts[0].length === 4) {
+          return parts[0] + '/' + String(parts[1]).padStart(2, '0') + '/' + String(parts[2]).padStart(2, '0');
+        }
+        return getTodaySlashDate();
+      }
+
+      function formatRand(amount) {
+        var num = Number(amount);
+        if (!isFinite(num)) num = 0;
+        var fixed = Math.abs(num).toFixed(2);
+        var parts = fixed.split('.');
+        var intWithSpaces = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        var sign = num < 0 ? '-' : '';
+        return sign + 'R' + intWithSpaces + '.' + parts[1];
+      }
+
+      // =========================================================================
+      // 2. APPLICATION STATE & LOCAL STORAGE PERSISTENCE
+      // =========================================================================
+      var companyPresets = loadCompanyPresets();
+
+      function saveCompanyPresets() {
+        var json = JSON.stringify(companyPresets);
+        presetsMemoryFallback = json;
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(PRESETS_STORAGE_KEY, json);
+          }
+        } catch (err) {}
+      }
+
+      function getDefaultCompany() {
+        return {
+          companyName: 'FOXCROFT MOTORWORX',
+          companyAddr1: 'FOXCROFT AVE 39',
+          companyAddr2: 'AKASIA',
+          companyContact: 'DAVID: 079 872 3028'
+        };
+      }
+
+      function createDefaultState() {
+        var comp = getDefaultCompany();
+        return {
+          companyName: comp.companyName,
+          companyAddr1: comp.companyAddr1,
+          companyAddr2: comp.companyAddr2,
+          companyContact: comp.companyContact,
+          companyEditorOpen: true,
+          docType: 'QUOTE',
+          selectedPresetId: 'private',
+          headerStyle: 'standard',
+          clientName: '',
+          clientAddressLines: '',
+          vehMake: '',
+          vehModel: '',
+          vehReg: '',
+          vehColor: '',
+          docDate: getTodaySlashDate(),
+          items: [
+            { id: 'row_1', description: '', price: '', bold: false }
+          ],
+          manualTotal: 0,
+          depositEnabled: false,
+          depositMode: 'percent',
+          depositPercent: 50,
+          depositFixed: 0,
+          depositCustomLabel: '(DEPOSIT)',
+          customFilename: ''
+        };
+      }
+
+      function loadState() {
+        try {
+          var raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : memoryFallback;
+          if (!raw) return createDefaultState();
+          var parsed = JSON.parse(raw);
+          var base = createDefaultState();
+          return {
+            companyName: typeof parsed.companyName === 'string' && parsed.companyName.trim() ? parsed.companyName : base.companyName,
+            companyAddr1: typeof parsed.companyAddr1 === 'string' ? parsed.companyAddr1 : base.companyAddr1,
+            companyAddr2: typeof parsed.companyAddr2 === 'string' ? parsed.companyAddr2 : base.companyAddr2,
+            companyContact: typeof parsed.companyContact === 'string' ? parsed.companyContact : base.companyContact,
+            companyEditorOpen: true,
+            docType: parsed.docType === 'INVOICE' ? 'INVOICE' : 'QUOTE',
+            selectedPresetId: typeof parsed.selectedPresetId === 'string' ? parsed.selectedPresetId : 'private',
+            headerStyle: parsed.headerStyle === 'banner_with_client' ? 'banner_with_client' : 'standard',
+            clientName: typeof parsed.clientName === 'string' ? parsed.clientName : '',
+            clientAddressLines: typeof parsed.clientAddressLines === 'string' ? parsed.clientAddressLines : '',
+            vehMake: typeof parsed.vehMake === 'string' ? parsed.vehMake : '',
+            vehModel: typeof parsed.vehModel === 'string' ? parsed.vehModel : '',
+            vehReg: typeof parsed.vehReg === 'string' ? parsed.vehReg : '',
+            vehColor: typeof parsed.vehColor === 'string' ? parsed.vehColor : '',
+            docDate: typeof parsed.docDate === 'string' && parsed.docDate ? parsed.docDate : getTodaySlashDate(),
+            items: Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed.items.map(function (it, idx) {
+              return {
+                id: it.id || ('row_' + idx),
+                description: typeof it.description === 'string' ? it.description : '',
+                price: it.price !== undefined && it.price !== null ? it.price : '',
+                bold: Boolean(it.bold)
+              };
+            }) : base.items,
+            manualTotal: typeof parsed.manualTotal === 'number' && isFinite(parsed.manualTotal) ? parsed.manualTotal : 0,
+            depositEnabled: typeof parsed.depositEnabled === 'boolean' ? parsed.depositEnabled : false,
+            depositMode: parsed.depositMode === 'fixed' ? 'fixed' : 'percent',
+            depositPercent: typeof parsed.depositPercent === 'number' && isFinite(parsed.depositPercent) ? parsed.depositPercent : 50,
+            depositFixed: typeof parsed.depositFixed === 'number' && isFinite(parsed.depositFixed) ? parsed.depositFixed : 0,
+            depositCustomLabel: typeof parsed.depositCustomLabel === 'string' ? parsed.depositCustomLabel : '(DEPOSIT)',
+            customFilename: typeof parsed.customFilename === 'string' ? parsed.customFilename : ''
+          };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      var state = loadState();
+
+      function saveState() {
+        var json = JSON.stringify(state);
+        memoryFallback = json;
+        try {
+          if (window.localStorage) {
+            window.localStorage.setItem(STORAGE_KEY, json);
+          }
+        } catch (err) {}
+      }
+
+      // =========================================================================
+      // 3. DOM ELEMENT REFERENCES
+      // =========================================================================
+      var topbarCompanyTitle = document.getElementById('topbarCompanyTitle');
+      var btnTypeQuote = document.getElementById('btnTypeQuote');
+      var btnTypeInvoice = document.getElementById('btnTypeInvoice');
+      var clearAllInfoBtn = document.getElementById('clearAllInfoBtn');
+
+      var companySummaryText = document.getElementById('companySummaryText');
+      var companyEditFields = document.getElementById('companyEditFields');
+      var compNameInput = document.getElementById('compNameInput');
+      var compAddr1Input = document.getElementById('compAddr1Input');
+      var compAddr2Input = document.getElementById('compAddr2Input');
+      var compContactInput = document.getElementById('compContactInput');
+      var resetCompanyDefaultBtn = document.getElementById('resetCompanyDefaultBtn');
+
+      var clientPresetSelect = document.getElementById('clientPresetSelect');
+      var saveCurrentAsPresetBtn = document.getElementById('saveCurrentAsPresetBtn');
+      var deletePresetBtn = document.getElementById('deletePresetBtn');
+      var clearClientBtn = document.getElementById('clearClientBtn');
+      var clientNameInput = document.getElementById('clientNameInput');
+      var clientAddressLinesInput = document.getElementById('clientAddressLinesInput');
+      var headerLayoutSelect = document.getElementById('headerLayoutSelect');
+
+      var vehMakeInput = document.getElementById('vehMakeInput');
+      var vehModelInput = document.getElementById('vehModelInput');
+      var vehRegInput = document.getElementById('vehRegInput');
+      var vehColorInput = document.getElementById('vehColorInput');
+
+      var dateBoxTrigger = document.getElementById('dateBoxTrigger');
+      var dateBoxValueText = document.getElementById('dateBoxValueText');
+      var selectDateBtn = document.getElementById('selectDateBtn');
+      var useTodayDateBtn = document.getElementById('useTodayDateBtn');
+      var todayPreviewSpan = document.getElementById('todayPreviewSpan');
+
+      var itemsEditorList = document.getElementById('itemsEditorList');
+      var addLineItemBtn = document.getElementById('addLineItemBtn');
+      var clearLinesBtn = document.getElementById('clearLinesBtn');
+
+      var manualTotalInput = document.getElementById('manualTotalInput');
+      var autoSumBar = document.getElementById('autoSumBar');
+      var lineSumText = document.getElementById('lineSumText');
+      var applyLineSumBtn = document.getElementById('applyLineSumBtn');
+
+      var depositEnabledToggle = document.getElementById('depositEnabledToggle');
+      var depositConfigBox = document.getElementById('depositConfigBox');
+      var depModePercentBtn = document.getElementById('depModePercentBtn');
+      var depModeFixedBtn = document.getElementById('depModeFixedBtn');
+      var depPercentControls = document.getElementById('depPercentControls');
+      var depFixedControls = document.getElementById('depFixedControls');
+      var presetChipBtns = Array.prototype.slice.call(document.querySelectorAll('.chip-btn'));
+      var depPercentInput = document.getElementById('depPercentInput');
+      var depFixedInput = document.getElementById('depFixedInput');
+      var depCustomLabelInput = document.getElementById('depCustomLabelInput');
+
+      var customFilenameInput = document.getElementById('customFilenameInput');
+      var resetFilenameBtn = document.getElementById('resetFilenameBtn');
+
+      var topExportPdfBtn = document.getElementById('topExportPdfBtn');
+      var bottomExportPdfBtn = document.getElementById('bottomExportPdfBtn');
+      var printFallbackBtn = document.getElementById('printFallbackBtn');
+      var exportBtnDocTypeLabel = document.getElementById('exportBtnDocTypeLabel');
+      var previewFilenameHint = document.getElementById('previewFilenameHint');
+
+      var sheetCompanyName = document.getElementById('sheetCompanyName');
+      var sheetCompanyAddr1 = document.getElementById('sheetCompanyAddr1');
+      var sheetCompanyAddr2 = document.getElementById('sheetCompanyAddr2');
+      var sheetCompanyContact = document.getElementById('sheetCompanyContact');
+      var sheetDocTypeBanner = document.getElementById('sheetDocTypeBanner');
+
+      var sheetClientName = document.getElementById('sheetClientName');
+      var sheetClientAddressLines = document.getElementById('sheetClientAddressLines');
+
+      var sheetVehMake = document.getElementById('sheetVehMake');
+      var sheetVehModel = document.getElementById('sheetVehModel');
+      var sheetVehReg = document.getElementById('sheetVehReg');
+      var sheetVehColor = document.getElementById('sheetVehColor');
+      var sheetDocDate = document.getElementById('sheetDocDate');
+      var sheetTableBody = document.getElementById('sheetTableBody');
+      var sheetTotalCell = document.getElementById('sheetTotalCell');
+      var sheetDepositRow = document.getElementById('sheetDepositRow');
+      var sheetDepositLabelCell = document.getElementById('sheetDepositLabelCell');
+      var sheetDepositAmountCell = document.getElementById('sheetDepositAmountCell');
+
+      var datePickerModal = document.getElementById('datePickerModal');
+      var closeDateModalBtn = document.getElementById('closeDateModalBtn');
+      var modalNativeDateInput = document.getElementById('modalNativeDateInput');
+      var modalTodayBtn = document.getElementById('modalTodayBtn');
+      var modalApplyDateBtn = document.getElementById('modalApplyDateBtn');
+
+      var toastPill = document.getElementById('toastPill');
+      var toastTimer = null;
+
+      function showToast(msg) {
+        toastPill.textContent = msg;
+        toastPill.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastPill.classList.remove('show');
+        }, 2200);
+      }
+
+      function ensureAllButtonsEnabled() {
+        var interactiveEls = document.querySelectorAll('button, input, select, textarea');
+        for (var i = 0; i < interactiveEls.length; i++) {
+          var el = interactiveEls[i];
+          if (el.id === 'deletePresetBtn') continue;
+          el.disabled = false;
+          el.removeAttribute('disabled');
+          el.removeAttribute('aria-disabled');
+        }
+      }
+
+      // =========================================================================
+      // 4. PRESET OPTIONS, FORM SYNC, LINE ITEMS & LIVE A4 SHEET RENDERING
+      // =========================================================================
+      function renderPresetSelectOptions() {
+        clientPresetSelect.innerHTML = '';
+        companyPresets.forEach(function (preset) {
+          var opt = document.createElement('option');
+          opt.value = preset.id;
+          opt.textContent = preset.name;
+          clientPresetSelect.appendChild(opt);
+        });
+        var exists = companyPresets.some(function (p) { return p.id === state.selectedPresetId; });
+        clientPresetSelect.value = exists ? state.selectedPresetId : 'private';
+
+        var activePreset = companyPresets.find(function (p) { return p.id === clientPresetSelect.value; });
+        deletePresetBtn.style.display = (activePreset && !activePreset.builtIn) ? 'inline-flex' : 'none';
+      }
+
+      function renderItemsEditor() {
+        itemsEditorList.innerHTML = '';
+
+        state.items.forEach(function (item, idx) {
+          var rowEl = document.createElement('div');
+          rowEl.className = 'item-editor-row';
+
+          var numEl = document.createElement('span');
+          numEl.className = 'item-row-num';
+          numEl.textContent = String(idx + 1);
+
+          var inputsCol = document.createElement('div');
+          inputsCol.className = 'item-inputs-col';
+
+          var descInput = document.createElement('textarea');
+          descInput.className = 'item-desc-input';
+          descInput.rows = 1;
+          descInput.placeholder = 'Work description (e.g. REPAIR BODY, WELDING, PANEL BEATING AND RESPRAY)';
+          descInput.value = item.description || '';
+          descInput.addEventListener('input', function () {
+            item.description = descInput.value;
+            saveState();
+            renderLiveSheet();
+          });
+
+          var subRow = document.createElement('div');
+          subRow.className = 'item-price-subrow';
+
+          var priceInput = document.createElement('input');
+          priceInput.type = 'number';
+          priceInput.className = 'item-price-input';
+          priceInput.step = '0.01';
+          priceInput.min = '0';
+          priceInput.placeholder = 'Price (optional)';
+          priceInput.value = item.price !== '' && item.price !== null && item.price !== undefined ? String(item.price) : '';
+          priceInput.addEventListener('input', function () {
+            item.price = priceInput.value;
+            saveState();
+            renderLiveSheet();
+          });
+
+          var boldLabel = document.createElement('label');
+          boldLabel.className = 'item-bold-toggle';
+          var boldCheckbox = document.createElement('input');
+          boldCheckbox.type = 'checkbox';
+          boldCheckbox.checked = Boolean(item.bold);
+          boldCheckbox.addEventListener('change', function () {
+            item.bold = boldCheckbox.checked;
+            saveState();
+            renderLiveSheet();
+          });
+          var boldSpan = document.createElement('span');
+          boldSpan.textContent = 'Bold row';
+          boldLabel.appendChild(boldCheckbox);
+          boldLabel.appendChild(boldSpan);
+
+          subRow.appendChild(priceInput);
+          subRow.appendChild(boldLabel);
+
+          inputsCol.appendChild(descInput);
+          inputsCol.appendChild(subRow);
+
+          var removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'btn-remove-row';
+          removeBtn.title = 'Remove line';
+          removeBtn.setAttribute('aria-label', 'Remove line ' + (idx + 1));
+          removeBtn.innerHTML = '&times;';
+          removeBtn.addEventListener('click', function () {
+            if (state.items.length === 1) {
+              state.items[0] = { id: 'row_' + Date.now(), description: '', price: '', bold: false };
+            } else {
+              state.items.splice(idx, 1);
+            }
+            saveState();
+            renderItemsEditor();
+            renderLiveSheet();
+          });
+
+          rowEl.appendChild(numEl);
+          rowEl.appendChild(inputsCol);
+          rowEl.appendChild(removeBtn);
+          itemsEditorList.appendChild(rowEl);
+        });
+      }
+
+      function syncInputsFromState() {
+        companyEditFields.style.display = 'flex';
+        compNameInput.value = state.companyName;
+        compAddr1Input.value = state.companyAddr1;
+        compAddr2Input.value = state.companyAddr2;
+        compContactInput.value = state.companyContact;
+
+        renderPresetSelectOptions();
+        clientNameInput.value = state.clientName;
+        clientAddressLinesInput.value = state.clientAddressLines;
+        headerLayoutSelect.value = state.headerStyle === 'banner_with_client' ? 'banner_with_client' : 'standard';
+
+        vehMakeInput.value = state.vehMake;
+        vehModelInput.value = state.vehModel;
+        vehRegInput.value = state.vehReg;
+        vehColorInput.value = state.vehColor;
+
+        manualTotalInput.value = state.manualTotal > 0 ? String(state.manualTotal) : '';
+        depositEnabledToggle.checked = Boolean(state.depositEnabled);
+        depPercentInput.value = String(state.depositPercent);
+        depFixedInput.value = state.depositFixed > 0 ? String(state.depositFixed) : '';
+        depCustomLabelInput.value = state.depositCustomLabel || '(DEPOSIT)';
+
+        renderItemsEditor();
+      }
+
+      function computeLineSum() {
+        var sum = 0;
+        state.items.forEach(function (it) {
+          if (it.bold) return;
+          var p = parseFloat(it.price);
+          if (isFinite(p) && p > 0) {
+            sum += p;
+          }
+        });
+        return sum;
+      }
+
+      function getCleanClientAddressArray() {
+        return String(state.clientAddressLines || '')
+          .split(/\r?\n/)
+          .map(function (ln) { return ln.trim().toUpperCase(); })
+          .filter(Boolean);
+      }
+
+      function getBannerDisplayText() {
+        var docWord = state.docType === 'INVOICE' ? 'INVOICE' : 'QUOTE';
+        var clName = (state.clientName || '').trim().toUpperCase();
+        if (state.headerStyle === 'banner_with_client' && clName) {
+          return docWord + ' TO ' + clName;
+        }
+        return docWord;
+      }
+
+      function getActiveDepositInfo(totalNum) {
+        if (!state.depositEnabled) return null;
+
+        if (state.depositMode === 'fixed') {
+          var fixedAmt = parseFloat(state.depositFixed);
+          if (!isFinite(fixedAmt) || fixedAmt <= 0) return null;
+          var customLbl = (state.depositCustomLabel || '').trim().toUpperCase() || '(DEPOSIT)';
+          return {
+            label: customLbl,
+            amount: fixedAmt,
+            amountText: formatRand(fixedAmt)
+          };
+        }
+
+        var pct = parseFloat(state.depositPercent);
+        if (!isFinite(pct) || pct <= 0 || totalNum <= 0) return null;
+        var calcAmt = Math.round(((totalNum * pct) / 100) * 100) / 100;
+        var pctText = Number.isInteger(pct) ? String(pct) : String(Math.round(pct * 100) / 100);
+        return {
+          label: '(' + pctText + '% DEPOSIT)',
+          amount: calcAmt,
+          amountText: formatRand(calcAmt)
+        };
+      }
+
+      function sanitizeFilenameSegment(val) {
+        return String(val || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[\\/:*?"<>|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function buildAutoPdfFilename() {
+        var clientSeg = sanitizeFilenameSegment(state.clientName);
+        var makeSeg = sanitizeFilenameSegment(state.vehMake);
+        var modelSeg = sanitizeFilenameSegment(state.vehModel);
+        var colorSeg = sanitizeFilenameSegment(state.vehColor);
+        var regSeg = sanitizeFilenameSegment(String(state.vehReg || '').replace(/^REG:\s*/i, ''));
+
+        var makeModelSeg = [makeSeg, modelSeg].filter(Boolean).join(' ').trim();
+        var segments = [clientSeg, makeModelSeg, colorSeg, regSeg].filter(Boolean);
+        var leftSide = segments.length > 0 ? segments.join(' - ') : sanitizeFilenameSegment(state.companyName || 'FOXCROFT MOTORWORX');
+        var isoDate = slashToIsoDate(state.docDate);
+
+        return leftSide + '__ ' + isoDate + '.pdf';
+      }
+
+      function getEffectivePdfFilename() {
+        var raw = (state.customFilename || '').trim();
+        if (!raw) return buildAutoPdfFilename();
+        var clean = raw.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!/\.pdf$/i.test(clean)) {
+          clean += '.pdf';
+        }
+        return clean;
+      }
+
+      function applySelectedDate(newSlashDate, toastPrefix) {
+        var cleanSlash = isoToSlashDate(slashToIsoDate(newSlashDate));
+        state.docDate = cleanSlash;
+        // Always refresh the auto-generated filename when the date changes so {YYYY-MM-DD} stays in sync
+        state.customFilename = '';
+        saveState();
+        renderLiveSheet();
+        if (toastPrefix) {
+          showToast(toastPrefix + cleanSlash);
+        }
+      }
+
+      function renderLiveSheet() {
+        var cName = (state.companyName || '').trim().toUpperCase() || 'FOXCROFT MOTORWORX';
+        var cAddr1 = (state.companyAddr1 || '').trim().toUpperCase();
+        var cAddr2 = (state.companyAddr2 || '').trim().toUpperCase();
+        var cContact = (state.companyContact || '').trim().toUpperCase();
+
+        topbarCompanyTitle.textContent = cName;
+        sheetCompanyName.textContent = cName;
+        sheetCompanyAddr1.textContent = cAddr1;
+        sheetCompanyAddr1.style.display = cAddr1 ? 'block' : 'none';
+        sheetCompanyAddr2.textContent = cAddr2;
+        sheetCompanyAddr2.style.display = cAddr2 ? 'block' : 'none';
+        sheetCompanyContact.textContent = cContact;
+        sheetCompanyContact.style.display = cContact ? 'block' : 'none';
+
+        if (companySummaryText) {
+          var partsSummary = [cName, [cAddr1, cAddr2].filter(Boolean).join(', '), cContact].filter(Boolean);
+          companySummaryText.textContent = partsSummary.join(' • ');
+        }
+
+        var isQuote = state.docType === 'QUOTE';
+        btnTypeQuote.classList.toggle('active', isQuote);
+        btnTypeInvoice.classList.toggle('active', !isQuote);
+        sheetDocTypeBanner.textContent = getBannerDisplayText();
+        exportBtnDocTypeLabel.textContent = state.docType;
+
+        var clName = (state.clientName || '').trim().toUpperCase();
+        var useCombinedBanner = state.headerStyle === 'banner_with_client' && Boolean(clName);
+        if (clName && !useCombinedBanner) {
+          sheetClientName.textContent = clName;
+          sheetClientName.style.display = 'block';
+        } else {
+          sheetClientName.textContent = '';
+          sheetClientName.style.display = 'none';
+        }
+
+        var addrLines = getCleanClientAddressArray();
+        sheetClientAddressLines.innerHTML = '';
+        addrLines.forEach(function (lineText) {
+          var div = document.createElement('div');
+          div.className = 'doc-vehicle-line';
+          div.textContent = lineText;
+          sheetClientAddressLines.appendChild(div);
+        });
+
+        var makeVal = (state.vehMake || '').trim().toUpperCase();
+        var modelVal = (state.vehModel || '').trim().toUpperCase();
+        var colorVal = (state.vehColor || '').trim().toUpperCase();
+        var regClean = (state.vehReg || '').trim().toUpperCase().replace(/^REG:\s*/i, '');
+
+        sheetVehMake.textContent = makeVal;
+        sheetVehMake.style.display = makeVal ? 'block' : 'none';
+
+        sheetVehModel.textContent = modelVal;
+        sheetVehModel.style.display = modelVal ? 'block' : 'none';
+
+        sheetVehColor.textContent = colorVal;
+        sheetVehColor.style.display = colorVal ? 'block' : 'none';
+
+        sheetVehReg.textContent = regClean ? ('REG: ' + regClean) : '';
+        sheetVehReg.style.display = regClean ? 'block' : 'none';
+
+        var todaySlash = getTodaySlashDate();
+        todayPreviewSpan.textContent = todaySlash;
+        dateBoxValueText.textContent = state.docDate;
+        sheetDocDate.textContent = 'DATE: ' + state.docDate;
+
+        var lineSum = computeLineSum();
+        if (lineSum > 0) {
+          autoSumBar.style.display = 'flex';
+          lineSumText.textContent = formatRand(lineSum);
+        } else {
+          autoSumBar.style.display = 'none';
+        }
+
+        // Each description item on its own row + strictly one open trailing row
+        sheetTableBody.innerHTML = '';
+        state.items.forEach(function (item) {
+          var tr = document.createElement('tr');
+          var tdDesc = document.createElement('td');
+          tdDesc.className = 'cell-desc' + (item.bold ? ' is-bold-cell' : '');
+          tdDesc.textContent = (item.description || '').toUpperCase();
+
+          var tdPrice = document.createElement('td');
+          tdPrice.className = 'cell-price' + (item.bold ? ' is-bold-cell' : '');
+          var pNum = parseFloat(item.price);
+          tdPrice.textContent = (isFinite(pNum) && pNum > 0) ? formatRand(pNum) : '';
+
+          tr.appendChild(tdDesc);
+          tr.appendChild(tdPrice);
+          sheetTableBody.appendChild(tr);
+        });
+
+        var trailingOpenRow = document.createElement('tr');
+        trailingOpenRow.appendChild(document.createElement('td'));
+        trailingOpenRow.appendChild(document.createElement('td'));
+        sheetTableBody.appendChild(trailingOpenRow);
+
+        var totalNum = Number(state.manualTotal);
+        if (!isFinite(totalNum) || totalNum < 0) totalNum = 0;
+        sheetTotalCell.textContent = formatRand(totalNum);
+
+        depositEnabledToggle.checked = Boolean(state.depositEnabled);
+        depositConfigBox.classList.toggle('is-open', Boolean(state.depositEnabled));
+
+        var isPctMode = state.depositMode !== 'fixed';
+        depModePercentBtn.classList.toggle('active', isPctMode);
+        depModeFixedBtn.classList.toggle('active', !isPctMode);
+        depPercentControls.style.display = isPctMode ? 'flex' : 'none';
+        depFixedControls.style.display = isPctMode ? 'none' : 'flex';
+
+        presetChipBtns.forEach(function (chip) {
+          var chipPct = Number(chip.getAttribute('data-pct'));
+          chip.classList.toggle('active', isPctMode && chipPct === Number(state.depositPercent));
+        });
+
+        var activeDeposit = getActiveDepositInfo(totalNum);
+        if (activeDeposit) {
+          sheetDepositRow.style.display = '';
+          sheetDepositLabelCell.textContent = activeDeposit.label;
+          sheetDepositAmountCell.textContent = activeDeposit.amountText;
+        } else {
+          sheetDepositRow.style.display = 'none';
+          sheetDepositLabelCell.textContent = '';
+          sheetDepositAmountCell.textContent = '';
+        }
+
+        var effectiveFilename = getEffectivePdfFilename();
+        if (document.activeElement !== customFilenameInput) {
+          customFilenameInput.value = state.customFilename ? state.customFilename : effectiveFilename;
+        }
+        previewFilenameHint.textContent = effectiveFilename;
+        document.title = effectiveFilename.replace(/\.pdf$/i, '');
+
+        ensureAllButtonsEnabled();
+      }
+
+      // =========================================================================
+      // 5. PURE-JS BINARY PDF 1.4 GENERATOR
+      // =========================================================================
+      function escapePdfText(str) {
+        return String(str || '')
+          .replace(/[^\x20-\x7E]/g, ' ')
+          .replace(/\\/g, '\\\\')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)');
+      }
+
+      function wrapPdfTextLines(text, maxChars) {
+        var clean = String(text || '').trim().toUpperCase();
+        if (!clean) return [''];
+        var words = clean.split(/\s+/);
+        var lines = [];
+        var current = '';
+        words.forEach(function (w) {
+          if (!current) {
+            current = w;
+          } else if ((current.length + 1 + w.length) <= maxChars) {
+            current += ' ' + w;
+          } else {
+            lines.push(current);
+            current = w;
+          }
+        });
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function generatePdfBlob() {
+        var pageW = 595.28;
+        var pageH = 841.89;
+        var marginX = 52;
+        var contentW = pageW - (marginX * 2);
+        var col1W = contentW * 0.68;
+        var col2W = contentW * 0.32;
+
+        var ops = [];
+        var y = pageH - 64;
+
+        var cName = (state.companyName || '').trim().toUpperCase() || 'FOXCROFT MOTORWORX';
+        ops.push('0.075 0.384 0.514 rg');
+        ops.push('BT /F1 21 Tf ' + marginX.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + escapePdfText(cName) + ') Tj ET');
+        y -= 16;
+
+        ops.push('0.10 0.10 0.10 rg');
+        var metaLines = [
+          (state.companyAddr1 || '').trim().toUpperCase(),
+          (state.companyAddr2 || '').trim().toUpperCase(),
+          (state.companyContact || '').trim().toUpperCase()
+        ].filter(Boolean);
+
+        metaLines.forEach(function (line) {
+          ops.push('BT /F1 10.5 Tf ' + marginX.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + escapePdfText(line) + ') Tj ET');
+          y -= 13.5;
+        });
+
+        y -= 4;
+
+        var bannerH = 21;
+        var bannerBottom = y - bannerH + 5;
+        ops.push('0.075 0.384 0.514 rg');
+        ops.push(marginX.toFixed(2) + ' ' + bannerBottom.toFixed(2) + ' ' + contentW.toFixed(2) + ' ' + bannerH.toFixed(2) + ' re f');
+
+        var bannerText = getBannerDisplayText();
+        ops.push('1 1 1 rg');
+        ops.push('BT /F1 14 Tf ' + (marginX + 5).toFixed(2) + ' ' + (bannerBottom + 5.5).toFixed(2) + ' Td (' + escapePdfText(bannerText) + ') Tj ET');
+        y = bannerBottom - 13;
+
+        ops.push('0.07 0.07 0.07 rg');
+        var clName = (state.clientName || '').trim().toUpperCase();
+        var useCombinedBanner = state.headerStyle === 'banner_with_client' && Boolean(clName);
+        var regClean = (state.vehReg || '').trim().toUpperCase().replace(/^REG:\s*/i, '');
+
+        var detailLines = [];
+        if (clName && !useCombinedBanner) {
+          detailLines.push(clName);
+        }
+        getCleanClientAddressArray().forEach(function (addrStr) {
+          detailLines.push(addrStr);
+        });
+        if ((state.vehMake || '').trim()) detailLines.push(state.vehMake.trim().toUpperCase());
+        if ((state.vehModel || '').trim()) detailLines.push(state.vehModel.trim().toUpperCase());
+        if ((state.vehColor || '').trim()) detailLines.push(state.vehColor.trim().toUpperCase());
+        if (regClean) detailLines.push('REG: ' + regClean);
+        detailLines.push('DATE: ' + state.docDate);
+
+        detailLines.forEach(function (dLine) {
+          ops.push('BT /F1 10.5 Tf ' + marginX.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + escapePdfText(dLine) + ') Tj ET');
+          y -= 13.5;
+        });
+
+        y -= 8;
+
+        var thH = 22;
+        var thBottom = y - thH;
+        ops.push('0.075 0.384 0.514 rg');
+        ops.push(marginX.toFixed(2) + ' ' + thBottom.toFixed(2) + ' ' + contentW.toFixed(2) + ' ' + thH.toFixed(2) + ' re f');
+        ops.push('0.075 0.384 0.514 RG 0.7 w');
+        ops.push(marginX.toFixed(2) + ' ' + thBottom.toFixed(2) + ' ' + contentW.toFixed(2) + ' ' + thH.toFixed(2) + ' re S');
+
+        ops.push('1 1 1 rg');
+        ops.push('BT /F1 13.5 Tf ' + (marginX + 5).toFixed(2) + ' ' + (thBottom + 6).toFixed(2) + ' Td (DESCRIPTION) Tj ET');
+        ops.push('BT /F1 13.5 Tf ' + (marginX + col1W + 5).toFixed(2) + ' ' + (thBottom + 6).toFixed(2) + ' Td (UNIT PRICE) Tj ET');
+        y = thBottom;
+
+        var tableRows = [];
+        state.items.forEach(function (it) {
+          var pVal = parseFloat(it.price);
+          tableRows.push({
+            desc: (it.description || '').toUpperCase(),
+            price: (isFinite(pVal) && pVal > 0) ? formatRand(pVal) : '',
+            bold: Boolean(it.bold)
+          });
+        });
+
+        // Always leave exactly one open row after all descriptions
+        tableRows.push({ desc: '', price: '', bold: false });
+
+        ops.push('0.60 0.60 0.60 RG 0.65 w');
+        tableRows.forEach(function (r) {
+          var wrapped = wrapPdfTextLines(r.desc, 56);
+          var rowH = Math.max(18, (wrapped.length * 12) + 6);
+          var rowBottom = y - rowH;
+
+          ops.push(marginX.toFixed(2) + ' ' + rowBottom.toFixed(2) + ' ' + col1W.toFixed(2) + ' ' + rowH.toFixed(2) + ' re S');
+          ops.push((marginX + col1W).toFixed(2) + ' ' + rowBottom.toFixed(2) + ' ' + col2W.toFixed(2) + ' ' + rowH.toFixed(2) + ' re S');
+
+          var fontTag = r.bold ? '/F2' : '/F1';
+          ops.push(r.bold ? '0 0 0 rg' : '0.08 0.08 0.08 rg');
+
+          wrapped.forEach(function (lineStr, lineIdx) {
+            if (lineStr) {
+              var textY = y - 12.5 - (lineIdx * 11.5);
+              ops.push('BT ' + fontTag + ' 9.5 Tf ' + (marginX + 5).toFixed(2) + ' ' + textY.toFixed(2) + ' Td (' + escapePdfText(lineStr) + ') Tj ET');
+            }
+          });
+
+          if (r.price) {
+            var priceY = y - 12.5;
+            ops.push('BT ' + fontTag + ' 9.5 Tf ' + (marginX + col1W + 5).toFixed(2) + ' ' + priceY.toFixed(2) + ' Td (' + escapePdfText(r.price) + ') Tj ET');
+          }
+
+          y = rowBottom;
+        });
+
+        var totalNum = Number(state.manualTotal);
+        if (!isFinite(totalNum) || totalNum < 0) totalNum = 0;
+
+        var summaryRows = [
+          { label: 'TOTAL:', amount: formatRand(totalNum) }
+        ];
+
+        var activeDeposit = getActiveDepositInfo(totalNum);
+        if (activeDeposit) {
+          summaryRows.push({
+            label: activeDeposit.label,
+            amount: activeDeposit.amountText
+          });
+        }
+
+        summaryRows.forEach(function (sRow) {
+          var sRowH = 22;
+          var sBottom = y - sRowH;
+          ops.push('0.60 0.60 0.60 RG 0.65 w');
+          ops.push(marginX.toFixed(2) + ' ' + sBottom.toFixed(2) + ' ' + col1W.toFixed(2) + ' ' + sRowH.toFixed(2) + ' re S');
+          ops.push((marginX + col1W).toFixed(2) + ' ' + sBottom.toFixed(2) + ' ' + col2W.toFixed(2) + ' ' + sRowH.toFixed(2) + ' re S');
+
+          ops.push('0 0 0 rg');
+          ops.push('BT /F2 13.5 Tf ' + (marginX + 5).toFixed(2) + ' ' + (sBottom + 6).toFixed(2) + ' Td (' + escapePdfText(sRow.label) + ') Tj ET');
+
+          ops.push('0.216 0.525 0.259 rg');
+          ops.push('BT /F1 13.5 Tf ' + (marginX + col1W + 5).toFixed(2) + ' ' + (sBottom + 6).toFixed(2) + ' Td (' + escapePdfText(sRow.amount) + ') Tj ET');
+
+          y = sBottom;
+        });
+
+        y -= 17;
+        ops.push('0.075 0.384 0.514 rg');
+        ops.push('BT /F3 14.5 Tf ' + marginX.toFixed(2) + ' ' + y.toFixed(2) + ' Td (Thank you for your business!) Tj ET');
+
+        var streamContent = ops.join('\n');
+
+        var objects = [];
+        objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj');
+        objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj');
+        objects.push('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>\nendobj');
+        objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj');
+        objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj');
+        objects.push('6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj');
+        objects.push('7 0 obj\n<< /Length ' + streamContent.length + ' >>\nstream\n' + streamContent + '\nendstream\nendobj');
+
+        var pdf = '%PDF-1.4\n';
+        var offsets = [0];
+        for (var i = 0; i < objects.length; i++) {
+          offsets.push(pdf.length);
+          pdf += objects[i] + '\n';
+        }
+
+        var xrefStart = pdf.length;
+        pdf += 'xref\n0 ' + (objects.length + 1) + '\n';
+        pdf += '0000000000 65535 f \n';
+        for (var j = 1; j < offsets.length; j++) {
+          var offStr = String(offsets[j]).padStart(10, '0');
+          pdf += offStr + ' 00000 n \n';
+        }
+
+        pdf += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\n';
+        pdf += 'startxref\n' + xrefStart + '\n%%EOF';
+
+        var bytes = new Uint8Array(pdf.length);
+        for (var k = 0; k < pdf.length; k++) {
+          bytes[k] = pdf.charCodeAt(k) & 0xff;
+        }
+        return new Blob([bytes], { type: 'application/pdf' });
+      }
+
+      // =========================================================================
+      // 6. EVENT HANDLERS
+      // =========================================================================
+      btnTypeQuote.addEventListener('click', function () {
+        state.docType = 'QUOTE';
+        saveState();
+        renderLiveSheet();
+      });
+
+      btnTypeInvoice.addEventListener('click', function () {
+        state.docType = 'INVOICE';
+        saveState();
+        renderLiveSheet();
+      });
+
+      clearAllInfoBtn.addEventListener('click', function () {
+        var keepCompany = {
+          companyName: state.companyName,
+          companyAddr1: state.companyAddr1,
+          companyAddr2: state.companyAddr2,
+          companyContact: state.companyContact,
+          companyEditorOpen: true
+        };
+        var fresh = createDefaultState();
+        state = Object.assign(fresh, keepCompany);
+        saveState();
+        syncInputsFromState();
+        renderLiveSheet();
+        showToast('Cleared client, vehicle, lines, total & deposit');
+      });
+
+      compNameInput.addEventListener('input', function () {
+        state.companyName = compNameInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      compAddr1Input.addEventListener('input', function () {
+        state.companyAddr1 = compAddr1Input.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      compAddr2Input.addEventListener('input', function () {
+        state.companyAddr2 = compAddr2Input.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      compContactInput.addEventListener('input', function () {
+        state.companyContact = compContactInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      resetCompanyDefaultBtn.addEventListener('click', function () {
+        var defComp = getDefaultCompany();
+        state.companyName = defComp.companyName;
+        state.companyAddr1 = defComp.companyAddr1;
+        state.companyAddr2 = defComp.companyAddr2;
+        state.companyContact = defComp.companyContact;
+        saveState();
+        syncInputsFromState();
+        renderLiveSheet();
+        showToast('Company details reset to default');
+      });
+
+      clientPresetSelect.addEventListener('change', function () {
+        var chosenId = clientPresetSelect.value;
+        state.selectedPresetId = chosenId;
+        if (chosenId === 'private') {
+          state.headerStyle = 'standard';
+          state.customFilename = '';
+          saveState();
+          syncInputsFromState();
+          renderLiveSheet();
+          showToast('Private / Custom Individual mode');
+          return;
+        }
+        var preset = companyPresets.find(function (p) { return p.id === chosenId; });
+        if (preset) {
+          state.clientName = preset.name;
+          state.clientAddressLines = preset.addressLines;
+          state.headerStyle = preset.headerStyle || 'standard';
+          state.customFilename = '';
+          saveState();
+          syncInputsFromState();
+          renderLiveSheet();
+          showToast('Loaded ' + preset.name);
+        }
+      });
+
+      saveCurrentAsPresetBtn.addEventListener('click', function () {
+        var nameClean = (state.clientName || '').trim().toUpperCase();
+        if (!nameClean) {
+          showToast('Enter a company name first before saving preset');
+          clientNameInput.focus();
+          return;
+        }
+        var addrClean = (state.clientAddressLines || '').trim().toUpperCase();
+        var existing = companyPresets.find(function (p) { return p.name === nameClean; });
+        if (existing) {
+          existing.addressLines = addrClean;
+          existing.headerStyle = state.headerStyle;
+          state.selectedPresetId = existing.id;
+        } else {
+          var newPreset = {
+            id: 'custom_preset_' + Date.now(),
+            name: nameClean,
+            addressLines: addrClean,
+            headerStyle: state.headerStyle,
+            builtIn: false
+          };
+          companyPresets.push(newPreset);
+          state.selectedPresetId = newPreset.id;
+        }
+        saveCompanyPresets();
+        saveState();
+        renderPresetSelectOptions();
+        showToast('Saved company preset: ' + nameClean);
+      });
+
+      deletePresetBtn.addEventListener('click', function () {
+        var activeIdx = companyPresets.findIndex(function (p) { return p.id === state.selectedPresetId; });
+        if (activeIdx === -1 || companyPresets[activeIdx].builtIn) return;
+        var removedName = companyPresets[activeIdx].name;
+        companyPresets.splice(activeIdx, 1);
+        state.selectedPresetId = 'private';
+        saveCompanyPresets();
+        saveState();
+        renderPresetSelectOptions();
+        showToast('Removed preset: ' + removedName);
+      });
+
+      clearClientBtn.addEventListener('click', function () {
+        state.selectedPresetId = 'private';
+        state.headerStyle = 'standard';
+        state.clientName = '';
+        state.clientAddressLines = '';
+        state.customFilename = '';
+        saveState();
+        syncInputsFromState();
+        renderLiveSheet();
+        showToast('Client details cleared');
+      });
+
+      clientNameInput.addEventListener('input', function () {
+        state.clientName = clientNameInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      clientAddressLinesInput.addEventListener('input', function () {
+        state.clientAddressLines = clientAddressLinesInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      headerLayoutSelect.addEventListener('change', function () {
+        state.headerStyle = headerLayoutSelect.value === 'banner_with_client' ? 'banner_with_client' : 'standard';
+        saveState();
+        renderLiveSheet();
+      });
+
+      vehMakeInput.addEventListener('input', function () {
+        state.vehMake = vehMakeInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      vehModelInput.addEventListener('input', function () {
+        state.vehModel = vehModelInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      vehRegInput.addEventListener('input', function () {
+        state.vehReg = vehRegInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      vehColorInput.addEventListener('input', function () {
+        state.vehColor = vehColorInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      customFilenameInput.addEventListener('input', function () {
+        var rawVal = customFilenameInput.value;
+        state.customFilename = rawVal.trim() ? rawVal : '';
+        saveState();
+        var pdfName = getEffectivePdfFilename();
+        previewFilenameHint.textContent = pdfName;
+        document.title = pdfName.replace(/\.pdf$/i, '');
+      });
+
+      resetFilenameBtn.addEventListener('click', function () {
+        state.customFilename = '';
+        saveState();
+        renderLiveSheet();
+        showToast('Filename synced to document details');
+      });
+
+      function openDatePickerPopup() {
+        modalNativeDateInput.value = slashToIsoDate(state.docDate);
+        datePickerModal.classList.add('open');
+        try {
+          if (typeof modalNativeDateInput.showPicker === 'function') {
+            modalNativeDateInput.showPicker();
+          } else {
+            modalNativeDateInput.focus();
+          }
+        } catch (err) {
+          modalNativeDateInput.focus();
+        }
+      }
+
+      function closeDatePickerPopup() {
+        datePickerModal.classList.remove('open');
+      }
+
+      dateBoxTrigger.addEventListener('click', openDatePickerPopup);
+      dateBoxTrigger.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDatePickerPopup();
+        }
+      });
+      selectDateBtn.addEventListener('click', openDatePickerPopup);
+
+      closeDateModalBtn.addEventListener('click', closeDatePickerPopup);
+      datePickerModal.addEventListener('click', function (e) {
+        if (e.target === datePickerModal) closeDatePickerPopup();
+      });
+
+      modalNativeDateInput.addEventListener('change', function () {
+        if (modalNativeDateInput.value) {
+          applySelectedDate(isoToSlashDate(modalNativeDateInput.value), 'Date updated to ');
+        }
+      });
+
+      modalTodayBtn.addEventListener('click', function () {
+        var today = getTodaySlashDate();
+        modalNativeDateInput.value = slashToIsoDate(today);
+        applySelectedDate(today, 'Date set to ');
+        closeDatePickerPopup();
+      });
+
+      modalApplyDateBtn.addEventListener('click', function () {
+        if (modalNativeDateInput.value) {
+          applySelectedDate(isoToSlashDate(modalNativeDateInput.value), 'Date updated to ');
+        }
+        closeDatePickerPopup();
+      });
+
+      useTodayDateBtn.addEventListener('click', function () {
+        applySelectedDate(getTodaySlashDate(), 'Set to current date: ');
+      });
+
+      addLineItemBtn.addEventListener('click', function () {
+        state.items.push({
+          id: 'row_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          description: '',
+          price: '',
+          bold: false
+        });
+        saveState();
+        renderItemsEditor();
+        renderLiveSheet();
+        var textareas = itemsEditorList.querySelectorAll('.item-desc-input');
+        if (textareas.length > 0) {
+          textareas[textareas.length - 1].focus();
+        }
+      });
+
+      clearLinesBtn.addEventListener('click', function () {
+        state.items = [{ id: 'row_' + Date.now(), description: '', price: '', bold: false }];
+        saveState();
+        renderItemsEditor();
+        renderLiveSheet();
+        showToast('Work lines cleared');
+      });
+
+      manualTotalInput.addEventListener('input', function () {
+        var val = parseFloat(manualTotalInput.value);
+        state.manualTotal = isFinite(val) && val >= 0 ? val : 0;
+        saveState();
+        renderLiveSheet();
+      });
+
+      applyLineSumBtn.addEventListener('click', function () {
+        var sum = computeLineSum();
+        state.manualTotal = Math.round(sum * 100) / 100;
+        manualTotalInput.value = state.manualTotal > 0 ? String(state.manualTotal) : '';
+        saveState();
+        renderLiveSheet();
+        showToast('Total updated from line items');
+      });
+
+      depositEnabledToggle.addEventListener('change', function () {
+        state.depositEnabled = depositEnabledToggle.checked;
+        saveState();
+        renderLiveSheet();
+      });
+
+      depModePercentBtn.addEventListener('click', function () {
+        state.depositMode = 'percent';
+        saveState();
+        renderLiveSheet();
+      });
+
+      depModeFixedBtn.addEventListener('click', function () {
+        state.depositMode = 'fixed';
+        if (!state.depositFixed && state.manualTotal > 0) {
+          state.depositFixed = Math.round(((state.manualTotal * state.depositPercent) / 100) * 100) / 100;
+          depFixedInput.value = String(state.depositFixed);
+        }
+        saveState();
+        renderLiveSheet();
+      });
+
+      presetChipBtns.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var pct = Number(chip.getAttribute('data-pct')) || 50;
+          state.depositMode = 'percent';
+          state.depositPercent = pct;
+          depPercentInput.value = String(pct);
+          saveState();
+          renderLiveSheet();
+        });
+      });
+
+      depPercentInput.addEventListener('input', function () {
+        var pct = parseFloat(depPercentInput.value);
+        state.depositPercent = isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0;
+        saveState();
+        renderLiveSheet();
+      });
+
+      depFixedInput.addEventListener('input', function () {
+        var amt = parseFloat(depFixedInput.value);
+        state.depositFixed = isFinite(amt) && amt >= 0 ? amt : 0;
+        saveState();
+        renderLiveSheet();
+      });
+
+      depCustomLabelInput.addEventListener('input', function () {
+        state.depositCustomLabel = depCustomLabelInput.value;
+        saveState();
+        renderLiveSheet();
+      });
+
+      function downloadRealPdf() {
+        saveState();
+        var pdfFilename = getEffectivePdfFilename();
+        customFilenameInput.value = pdfFilename;
+        previewFilenameHint.textContent = pdfFilename;
+        document.title = pdfFilename.replace(/\.pdf$/i, '');
+
+        try {
+          var pdfBlob = generatePdfBlob();
+          if (!pdfBlob || pdfBlob.size === 0) {
+            throw new Error('Empty PDF blob');
+          }
+          var blobUrl = URL.createObjectURL(pdfBlob);
+          var link = document.createElement('a');
+          link.style.display = 'none';
+          link.href = blobUrl;
+          link.download = pdfFilename;
+          link.rel = 'noopener';
+          document.body.appendChild(link);
+          link.click();
+          setTimeout(function () {
+            if (link.parentNode) {
+              link.parentNode.removeChild(link);
+            }
+            URL.revokeObjectURL(blobUrl);
+          }, 15000);
+          showToast('Exported: ' + pdfFilename);
+        } catch (err) {
+          showToast('Opening print dialog...');
+          window.print();
+        }
+      }
+
+      topExportPdfBtn.addEventListener('click', downloadRealPdf);
+      bottomExportPdfBtn.addEventListener('click', downloadRealPdf);
+      printFallbackBtn.addEventListener('click', function () {
+        var pdfFilename = getEffectivePdfFilename();
+        document.title = pdfFilename.replace(/\.pdf$/i, '');
+        window.print();
+      });
+
+      // =========================================================================
+      // 7. INITIALIZE ON LOAD
+      // =========================================================================
+      syncInputsFromState();
+      renderLiveSheet();
+      ensureAllButtonsEnabled();
+    })();
+  </script>
+</body>
+</html>
+```
